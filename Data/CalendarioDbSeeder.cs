@@ -1,5 +1,7 @@
 using CalendarioCande.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CalendarioCande.Data;
 
@@ -7,7 +9,25 @@ public static class CalendarioDbSeeder
 {
     public static async Task SeedAsync(CalendarioDbContext context)
     {
-        await context.Database.EnsureCreatedAsync();
+        try
+        {
+            await context.Database.EnsureCreatedAsync();
+        }
+        catch {}
+
+        // Para PostgreSQL / Supabase donde la BD ya tiene esquemas internos:
+        var creator = context.Database.GetService<IDatabaseCreator>() as IRelationalDatabaseCreator;
+        if (creator != null)
+        {
+            try
+            {
+                await creator.CreateTablesAsync();
+            }
+            catch
+            {
+                // Tablas ya creadas
+            }
+        }
 
         var dias = new List<DiaContenido>
         {
