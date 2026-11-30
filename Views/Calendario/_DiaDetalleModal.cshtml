@@ -1,0 +1,167 @@
+@model CalendarioCande.ViewModels.DiaDetalleViewModel
+
+<div>
+    <!-- Pill de Día -->
+    <div class="modal-day-pill">
+        <i class="bi bi-calendar2-heart"></i>
+        <span>Día @Model.NumeroDia.ToString("D2") de Diciembre</span>
+        @if (Model.EsEspecial && !string.IsNullOrEmpty(Model.EtiquetaEspecial))
+        {
+            <span>&bull; @Model.EtiquetaEspecial</span>
+        }
+    </div>
+
+    <!-- Título y Subtítulo -->
+    <h2 class="modal-cande-title">@Model.Titulo</h2>
+    <div class="modal-cande-subtitle">@Model.Subtitulo</div>
+
+    <!-- 1. MULTIMEDIA: FOTOS Y POLAROIDS -->
+    @if (Model.Fotos != null && Model.Fotos.Any())
+    {
+        @if (Model.Fotos.Count == 1)
+        {
+            <!-- Foto única estilo Polaroid -->
+            <div class="polaroid-frame">
+                <div class="washi-tape"></div>
+                <div class="polaroid-image-wrap">
+                    <img src="@Model.Fotos[0]" alt="@Model.Titulo" loading="lazy" />
+                </div>
+                @if (Model.NumeroDia != 30)
+                {
+                    <div class="polaroid-caption">
+                        @(string.IsNullOrEmpty(Model.FraseChistosa) ? "Para siempre juntos ✨" : Model.FraseChistosa)
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <!-- Múltiples fotos: Carrusel horizontal táctil -->
+            <div class="text-muted small mb-2 text-center">
+                <i class="bi bi-arrow-left-right me-1"></i> Deslizá con el dedo para ver las @Model.Fotos.Count fotos
+            </div>
+            <div class="polaroid-carousel">
+                @for (int i = 0; i < Model.Fotos.Count; i++)
+                {
+                    <div class="polaroid-carousel-item">
+                        <div class="polaroid-frame">
+                            <div class="washi-tape"></div>
+                            <div class="polaroid-image-wrap">
+                                <img src="@Model.Fotos[i]" alt="Recuerdo @(i+1)" loading="lazy" />
+                            </div>
+                            @if (Model.NumeroDia != 30)
+                            {
+                                <div class="polaroid-caption">
+                                    @(Model.NumeroDia == 6 
+                                        ? (i == 0 ? "Tu noche mágica ✨" : (i == 1 ? "La reina de la fiesta 👑" : $"Recuerdo #{i+1} ❤️")) 
+                                        : $"Recuerdo #{i+1} ❤️")
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+
+    <!-- Contador especial para el Día 22 -->
+    @if (Model.NumeroDia == 22)
+    {
+        <div class="counter-card my-3" id="modalDay22Counter" data-start="2024-09-08T00:00:00">
+            <div class="counter-header">
+                <i class="bi bi-heart-fill"></i> Tiempo compartido desde que me viste por primera vez:
+            </div>
+            <div class="counter-grid">
+                <div class="counter-item">
+                    <span class="counter-val" id="day22Days">0</span>
+                    <span class="counter-label">Días</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-val" id="day22Hours">00</span>
+                    <span class="counter-label">Horas</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-val" id="day22Minutes">00</span>
+                    <span class="counter-label">Min</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-val" id="day22Seconds">00</span>
+                    <span class="counter-label">Seg</span>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- 2. MULTIMEDIA: VIDEO -->
+    @if (!string.IsNullOrEmpty(Model.VideoUrl))
+    {
+        <div class="video-container">
+            <video controls playsinline preload="metadata" poster="">
+                <source src="@Model.VideoUrl" type="video/mp4">
+                Tu navegador no soporta reproducción de videos.
+            </video>
+        </div>
+    }
+
+    <!-- 3. MENSAJE EMOTIVO / CARTA -->
+    <div class="modal-cande-message">
+        @Model.Mensaje
+    </div>
+
+    <!-- Frase chistosa o cómplice -->
+    @if (!string.IsNullOrEmpty(Model.FraseChistosa) && (Model.Fotos == null || Model.Fotos.Count != 1))
+    {
+        <div class="modal-joke-pill">
+            <i class="bi bi-chat-quote-fill text-warning"></i>
+            <div>
+                <strong>Dato de color:</strong> @Model.FraseChistosa
+            </div>
+        </div>
+    }
+
+    <!-- 4. SPOTIFY / PLAYLIST -->
+    @if (!string.IsNullOrEmpty(Model.SpotifyUrl))
+    {
+        <a href="@Model.SpotifyUrl" target="_blank" rel="noopener noreferrer" class="spotify-card">
+            <div class="spotify-info">
+                <i class="bi bi-spotify spotify-logo"></i>
+                <div>
+                    <div class="fw-bold" style="font-size: 0.95rem;">Escuchar en Spotify</div>
+                    <div class="small text-muted">Milo J, Duki, Ysy A y Omar Courtz</div>
+                </div>
+            </div>
+            <i class="bi bi-box-arrow-up-right text-muted"></i>
+        </a>
+    }
+
+    <!-- 5. TICKET DE VALE / CUPÓN CANJEABLE -->
+    @if (Model.EsVale)
+    {
+        <div class="voucher-ticket" id="voucherTicketElement">
+            <div class="voucher-badge">Cupón Oficial de Amor</div>
+            <h3 class="voucher-title">@Model.TituloVale</h3>
+            <p class="voucher-desc">@Model.DescripcionVale</p>
+            <div class="voucher-code">CÓDIGO: @Model.CodigoVale</div>
+
+            @if (Model.ValeCanjeado)
+            {
+                <button type="button" class="btn-redeem-voucher redeemed" disabled>
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>¡Canjeado el @(Model.FechaCanje?.ToString("dd/MM/yyyy") ?? "recientemente")!</span>
+                </button>
+            }
+            else
+            {
+                <button type="button" class="btn-redeem-voucher" id="btnCanjearVale">
+                    <i class="bi bi-gift-fill"></i>
+                    <span>Tocar para Canjear Vale</span>
+                </button>
+            }
+
+            <button type="button" class="btn-whatsapp-download" id="btnDescargarTicket">
+                <i class="bi bi-whatsapp"></i>
+                <span>Descargar comprobante para WhatsApp</span>
+            </button>
+        </div>
+    }
+</div>

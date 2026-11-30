@@ -1,0 +1,241 @@
+@model CalendarioCande.ViewModels.CalendarioIndexViewModel
+@{
+    ViewData["Title"] = "31 Días con Vos - Candela";
+    var porcentaje = (int)Math.Round(((double)Model.TotalDiasAbiertos / 31.0) * 100);
+}
+
+<!-- Header Romántico -->
+<header class="hero-header">
+    <div class="hero-subtitle">Para mi amor, mi vida</div>
+    <h1 class="hero-title">31 Días de <span>Diciembre</span></h1>
+    <div class="hero-nickname">
+        <i class="bi bi-stars text-warning me-1"></i> Tu Eres Chingon Mi Chingon <i class="bi bi-stars text-warning ms-1"></i>
+    </div>
+
+    <!-- Contador en Vivo -->
+    <div class="counter-card" id="liveRelacionCounter" data-start="@Model.FechaAniversario.ToString("yyyy-MM-ddTHH:mm:ss")">
+        <div class="counter-header">
+            <i class="bi bi-heart-fill"></i> Oficialmente de novios hace:
+        </div>
+        <div class="counter-grid">
+            <div class="counter-item">
+                <span class="counter-val" id="counterDays">0</span>
+                <span class="counter-label">Días</span>
+            </div>
+            <div class="counter-item">
+                <span class="counter-val" id="counterHours">00</span>
+                <span class="counter-label">Horas</span>
+            </div>
+            <div class="counter-item">
+                <span class="counter-val" id="counterMinutes">00</span>
+                <span class="counter-label">Min</span>
+            </div>
+            <div class="counter-item">
+                <span class="counter-val" id="counterSeconds">00</span>
+                <span class="counter-label">Seg</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de progreso -->
+    <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" style="width: @(porcentaje)%;"></div>
+    </div>
+    <div class="progress-legend">
+        @(Model.TotalDiasAbiertos) de 31 momentos descubiertos (@(porcentaje)%)
+    </div>
+
+    <!-- Botón para volver a ver el manual de instrucciones -->
+    <div>
+        <button type="button" id="btnAbrirManual" class="btn-manual-pill">
+            <i class="bi bi-book-half text-warning"></i> Manual & Reglas del Calendario
+        </button>
+    </div>
+
+    @if (Model.ModoPruebaActivo)
+    {
+        <div class="dev-banner">
+            <span><i class="bi bi-unlock-fill text-warning me-1"></i> <strong>Modo Vista Previa:</strong> Todos los días desbloqueados para revisar.</span>
+            <form asp-action="ReiniciarProgreso" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-sm btn-outline-warning" title="Vuelve todos los días a cerrados para volver a abrirlos">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reiniciar
+                </button>
+            </form>
+        </div>
+    }
+</header>
+
+<!-- Grid de las 31 Tarjetas -->
+<section class="calendar-container">
+    <div class="calendar-grid">
+        @foreach (var dia in Model.Dias)
+        {
+            var claseEstado = dia.Estado switch
+            {
+                CalendarioCande.ViewModels.EstadoDiaVisual.DisponibleHoy => "status-disponible",
+                CalendarioCande.ViewModels.EstadoDiaVisual.Abierto => "status-abierto",
+                CalendarioCande.ViewModels.EstadoDiaVisual.BloqueadoFuturo => "status-bloqueado",
+                CalendarioCande.ViewModels.EstadoDiaVisual.Perdido => "status-perdido",
+                _ => ""
+            };
+
+            var esEspecialClase = dia.EsEspecial ? "special-day" : "";
+
+            <div class="day-card @claseEstado @esEspecialClase"
+                 data-day="@dia.NumeroDia"
+                 data-status="@dia.Estado"
+                 data-opened="@(dia.Abierto ? "true" : "false")"
+                 data-intriga="@dia.FraseIntriga">
+
+                @if (dia.EsEspecial && !string.IsNullOrEmpty(dia.EtiquetaEspecial))
+                {
+                    <div class="special-ribbon">@dia.EtiquetaEspecial</div>
+                }
+
+                <div class="day-badge">
+                    @if (dia.Abierto)
+                    {
+                        <i class="bi bi-check2 text-warning"></i>
+                    }
+                    else
+                    {
+                        <i class="bi bi-lock-fill lock-badge-icon"></i>
+                    }
+                </div>
+
+                <div class="day-content-area">
+                    <div class="day-number">@dia.NumeroDia.ToString("D2")</div>
+                    
+                    @if (dia.Abierto)
+                    {
+                        <div class="day-title">@dia.Titulo</div>
+                    }
+                    else
+                    {
+                        <!-- Candado central y cero frases antes de abrir -->
+                        <div class="day-locked-center">
+                            <i class="bi bi-lock-fill lock-center-icon"></i>
+                            <span class="lock-hint-text">Bloqueado &bull; Tocar</span>
+                        </div>
+                        <div class="day-title day-title-revealed" style="display:none;"></div>
+                    }
+                </div>
+
+                <div class="day-status-pill">
+                    @if (dia.Abierto)
+                    {
+                        if (dia.EsVale)
+                        {
+                            <i class="bi bi-ticket-perforated-fill text-warning"></i>
+                            <span>@(dia.ValeCanjeado ? "Vale Canjeado" : "Vale Canjeable")</span>
+                        }
+                        else if (dia.Tipo == CalendarioCande.Models.TipoContenido.Video)
+                        {
+                            <i class="bi bi-play-circle-fill text-info"></i>
+                            <span>Video</span>
+                        }
+                        else if (dia.Tipo == CalendarioCande.Models.TipoContenido.Musica)
+                        {
+                            <i class="bi bi-spotify text-success"></i>
+                            <span>Playlist</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-heart-fill text-danger"></i>
+                            <span>Descubierto</span>
+                        }
+                    }
+                    else
+                    {
+                        <i class="bi bi-lock text-warning"></i>
+                        <span>Toca para desbloquear</span>
+                    }
+                </div>
+
+                @if (!string.IsNullOrEmpty(dia.FotoPreview) && dia.Estado == CalendarioCande.ViewModels.EstadoDiaVisual.Abierto)
+                {
+                    <div class="card-mini-thumb">
+                        <img src="@dia.FotoPreview" alt="Foto miniatura día @dia.NumeroDia" loading="lazy" />
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Modal de Detalle (Mobile-First) -->
+<div class="modal-cande-backdrop" id="candeModalBackdrop">
+    <div class="modal-cande-card" id="candeModalCard">
+        <button class="modal-close-btn" id="candeModalClose" aria-label="Cerrar">
+            <i class="bi bi-x-lg"></i>
+        </button>
+        <div id="candeModalBody">
+            <!-- El contenido se inyecta dinámicamente vía AJAX -->
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Manual de Instrucciones para Candela (Anti-Ansiedad) -->
+<div class="modal-cande-backdrop" id="candeManualBackdrop">
+    <div class="modal-cande-card">
+        <button class="modal-close-btn" id="candeManualClose" aria-label="Cerrar">
+            <i class="bi bi-x-lg"></i>
+        </button>
+        <div class="text-center">
+            <div class="modal-day-pill mb-2">
+                <i class="bi bi-stars"></i> Reglas Oficiales de Diciembre
+            </div>
+            <h2 class="modal-cande-title">¡Hola mi amor! 🎄✨</h2>
+            <div class="modal-cande-subtitle">Manual para calmar la ansiedad antes de arrancar</div>
+
+            <div class="manual-intro-box">
+                <p class="mb-0 small text-light">
+                    Sé lo ansiosa que sos, pero este regalo está pensado para acompañarte <strong>día a día durante todo el mes</strong>. Leé con atención las 4 reglas clave:
+                </p>
+            </div>
+
+            <div class="manual-rules-list">
+                <div class="manual-rule-item">
+                    <i class="bi bi-calendar-check-fill manual-rule-icon"></i>
+                    <div>
+                        <div class="manual-rule-title">1. Un día a la vez (Cero trampas)</div>
+                        <p class="manual-rule-desc">Cada día se desbloquea únicamente en su fecha correspondiente. No podés espiar el futuro: ¡la magia es la sorpresa diaria!</p>
+                    </div>
+                </div>
+
+                <div class="manual-rule-item">
+                    <i class="bi bi-hourglass-bottom manual-rule-icon"></i>
+                    <div>
+                        <div class="manual-rule-title">2. No te duermas (Los días pasan)</div>
+                        <p class="manual-rule-desc">Tenés que abrir cada tarjeta durante su día. Si un día pasa y no lo descubriste, queda bloqueado para siempre como momento perdido.</p>
+                    </div>
+                </div>
+
+                <div class="manual-rule-item">
+                    <i class="bi bi-stars manual-rule-icon"></i>
+                    <div>
+                        <div class="manual-rule-title">3. Sorpresas interactivas</div>
+                        <p class="manual-rule-desc">A lo largo del mes vas a encontrar sorpresas exclusivas y detalles preparados para vos. Cuando descubras una, la vas a poder activar al instante.</p>
+                    </div>
+                </div>
+
+                <div class="manual-rule-item">
+                    <i class="bi bi-heart-pulse-fill manual-rule-icon"></i>
+                    <div>
+                        <div class="manual-rule-title">4. Tus Recuerdos Guardados</div>
+                        <p class="manual-rule-desc">Todo momento que abras a tiempo queda guardado para que puedas volver a revivirlo las veces que quieras.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="manual-actions-wrap">
+                <button type="button" class="btn-manual-accept" id="btnAceptarManual">
+                    <i class="bi bi-heart-fill me-1"></i> ¡Entendido amor, quiero empezar!
+                </button>
+                <button type="button" class="btn-manual-never" id="btnNoMostrarMasManual">
+                    <i class="bi bi-check-circle me-1"></i> Ya me aprendí las reglas (no volver a mostrar)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

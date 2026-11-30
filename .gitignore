@@ -1,0 +1,20 @@
+## Visual Studio / .NET Core
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+.vscode/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+
+## SQLite
+*.db-shm
+*.db-wal
+*.db
+
+## OS generated
+.DS_Store
+Thumbs.db

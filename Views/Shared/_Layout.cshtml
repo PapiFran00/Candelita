@@ -1,0 +1,95 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Xsrf
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0d1214" />
+    <title>Para Candela ❤️ - 31 Días de Diciembre</title>
+
+    <!-- Google Fonts: Editorial & Handwriting -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Estilos Principales -->
+    <link rel="stylesheet" href="~/css/calendario.css" asp-append-version="true" />
+</head>
+<body>
+    @Html.AntiForgeryToken()
+    <div class="fairy-lights"></div>
+
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <!-- Reproductor Spotify Flotante (Playlists de Candela: 🎸 y 💪🏻) -->
+    <!-- Reproductor Spotify Flotante (Con música real de Candela al azar) -->
+    <div class="spotify-floating-bar" id="spotifyFloatingBar">
+        <div class="spotify-bar-main" id="spotifyBarToggle">
+            <div class="spotify-disc-icon" id="spotifyDiscIcon">
+                <i class="bi bi-disc"></i>
+            </div>
+            <div class="spotify-bar-info">
+                <span class="spotify-bar-title" id="spotifyActiveTitle">Música de Candela 🎵</span>
+                <span class="spotify-bar-sub" id="spotifyActiveSub">Aleatorio &bull; 🎸 y 💪🏻 Playlists</span>
+            </div>
+            <div class="spotify-bar-controls" onclick="event.stopPropagation();">
+                <button type="button" class="btn-spotify-ctrl" id="btnTogglePlay" title="Reproducir / Pausar">
+                    <i class="bi bi-play-fill" id="playPauseIcon"></i>
+                </button>
+                <button type="button" class="btn-spotify-ctrl" id="btnNextTrack" title="Siguiente canción al azar">
+                    <i class="bi bi-skip-forward-fill"></i>
+                </button>
+            </div>
+            <button type="button" class="btn-spotify-expand" id="btnSpotifyExpand" aria-label="Abrir reproductor Spotify">
+                <i class="bi bi-chevron-up" id="spotifyChevron"></i>
+            </button>
+        </div>
+
+        <!-- Panel expandible con filtros de playlist de Candela -->
+        <div class="spotify-drawer" id="spotifyDrawer">
+            <div class="spotify-drawer-tabs">
+                <button type="button" class="spotify-tab-btn active" data-filter="all">
+                    <span>🎲 Todas (52 temas)</span>
+                </button>
+                <button type="button" class="spotify-tab-btn" data-filter="🎸 Playlist 1">
+                    <span>🎸 Playlist 1</span>
+                </button>
+                <button type="button" class="spotify-tab-btn" data-filter="💪🏻 Playlist 2">
+                    <span>💪🏻 Playlist 2</span>
+                </button>
+            </div>
+
+            <div class="spotify-drawer-footer">
+                <a id="btnOpenTrackSpotify"
+                   href="https://open.spotify.com/playlist/5kYyIdU6svvV7W8npizhjm"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="btn-open-spotify-app">
+                    <i class="bi bi-spotify"></i> Abrir canción en Spotify
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio continuo que reproduce los temas de sus playlists -->
+    <audio id="bgContinuousAudio" preload="auto"></audio>
+
+    <footer class="footer-cande">
+        <p class="mb-1">Hecho con todo mi amor para <strong>Candela</strong> <i class="bi bi-heart-fill"></i></p>
+        <small class="text-muted">Tu Eres Chingon Mi Chingon &bull; Fran</small>
+    </footer>
+
+    <!-- Librerías Livianas para Confetti y Descarga de Vales -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <!-- Script de Interactividad -->
+    <script src="~/js/calendario.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
