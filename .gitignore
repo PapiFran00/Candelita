@@ -13,7 +13,6 @@
 ## SQLite
 *.db-shm
 *.db-wal
-*.db
 
 ## OS generated
 .DS_Store

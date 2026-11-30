@@ -1,8 +1,13 @@
 using CalendarioCande.Data;
 using CalendarioCande.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configuración de puerto para Render / Docker (variable PORT o 10000 por defecto)
+var port = Environment.GetEnvironmentVariable("PORT") ?? "10000";
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 // Configuración de base de datos SQLite
 builder.Services.AddDbContext<CalendarioDbContext>(options =>
@@ -12,9 +17,19 @@ builder.Services.AddDbContext<CalendarioDbContext>(options =>
 builder.Services.Configure<CalendarioSettings>(builder.Configuration.GetSection("CalendarioSettings"));
 builder.Services.AddHttpClient<IDateTimeProvider, TimeService>();
 
+// Soporte para proxy reverso de Render (terminación SSL en el borde)
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 // Inicializar y sembrar base de datos si no existe
 using (var scope = app.Services.CreateScope())
@@ -27,7 +42,7 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
-    app.UseHttpsRedirection();
+    // Render maneja la terminación HTTPS externamente
 }
 
 app.UseStaticFiles();
