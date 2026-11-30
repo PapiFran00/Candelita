@@ -70,12 +70,12 @@ public static class CalendarioDbSeeder
             new()
             {
                 NumeroDia = 6,
-                Titulo = "¡FELIZ ANIVERSARIO!",
+                Titulo = "¡FELIZ 1er ANIVERSARIO!",
                 Subtitulo = "6 de Diciembre: Tu egreso y el día que te dije que sí",
-                Mensaje = "¡Feliz aniversario mi vida hermosa! Hoy celebramos nuestros 2 años oficialmente de novios. Vos radiante en tu noche de egresada, y yo que después de hacerme el difícil mientras me pedías que seamos novios, por fin acepté lo evidente: que estaba perdidamente enamorado de vos y que sos la mujer de mi vida. Mirá acá abajo las fotos de esa noche inolvidable.",
+                Mensaje = "¡Feliz aniversario mi vida hermosa! Hoy hace exactamente un año que nos pusimos oficialmente de novios. Vos radiante en tu noche de egresada, y yo que después de hacerme el difícil mientras me pedías que seamos novios, por fin acepté lo evidente: que estaba perdidamente enamorado de vos y que sos la mujer de mi vida. Mirá acá abajo las fotos de esa noche inolvidable.",
                 Tipo = TipoContenido.Galeria,
                 EsEspecial = true,
-                EtiquetaEspecial = "2 AÑOS OFICIAL DE NOVIOS 💖",
+                EtiquetaEspecial = "1 AÑO OFICIAL DE NOVIOS 💖",
                 RutasFotos = "/media/fotos/dia-6-egresada-formal.jpg;/media/fotos/dia-6-fiesta-sombrero.jpg;/media/fotos/dia-6-abrazo-espalda.jpg;/media/fotos/dia-6-beso.jpg;/media/fotos/dia-6-abrazo-frente.jpg",
                 FraseChistosa = "Valió la pena hacerme el difícil... mirá qué parejaza formamos 😍",
                 FraseIntriga = "Tu noche mágica..."

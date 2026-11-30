@@ -32,7 +32,7 @@ public class CalendarioController : Controller
     {
         var fechaArg = await _timeService.ObtenerHoraArgentinaAsync();
         var esDiciembre = fechaArg.Month == 12;
-        var diaHoy = esDiciembre ? fechaArg.Day : (_timeService.ObtenerDiaSimulado() > 0 ? _timeService.ObtenerDiaSimulado() : 1);
+        var diaHoy = esDiciembre ? fechaArg.Day : (_timeService.ObtenerDiaSimulado() > 0 ? _timeService.ObtenerDiaSimulado() : 0);
         var desbloquearTodo = _timeService.DesbloquearTodosLosDias();
 
         var contenidos = await _context.DiasContenido
@@ -146,7 +146,7 @@ public class CalendarioController : Controller
             return NotFound(new { error = "Día no encontrado" });
 
         var fechaArg = await _timeService.ObtenerHoraArgentinaAsync();
-        var diaHoy = (fechaArg.Month == 12) ? fechaArg.Day : (_timeService.ObtenerDiaSimulado() > 0 ? _timeService.ObtenerDiaSimulado() : 1);
+        var diaHoy = (fechaArg.Month == 12) ? fechaArg.Day : (_timeService.ObtenerDiaSimulado() > 0 ? _timeService.ObtenerDiaSimulado() : 0);
         var desbloquearTodo = _timeService.DesbloquearTodosLosDias();
 
         var estado = await _context.DiasEstado.FirstOrDefaultAsync(e => e.NumeroDia == dia);

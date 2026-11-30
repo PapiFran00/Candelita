@@ -148,7 +148,7 @@
                     else
                     {
                         <i class="bi bi-lock text-warning"></i>
-                        <span>Toca para desbloquear</span>
+                        <span>@(dia.Estado == CalendarioCande.ViewModels.EstadoDiaVisual.DisponibleHoy ? "Toca para desbloquear" : $"Disponible el {dia.NumeroDia} de dic")</span>
                     }
                 </div>
 
