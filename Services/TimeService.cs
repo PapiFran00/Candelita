@@ -72,17 +72,19 @@ public class TimeService : IDateTimeProvider
             _logger.LogWarning("Fallo al consultar WorldTimeAPI ({Message}). Usando fallback UTC-3.", ex.Message);
         }
 
-        // Fallback seguro: zona horaria UTC-3 (Argentina)
+        // Fallback seguro: zona horaria UTC-3 (Argentina - compatible con Linux y Windows)
         var timeUtc = DateTime.UtcNow;
-        try
+        if (TimeZoneInfo.TryFindSystemTimeZoneById("America/Argentina/Buenos_Aires", out var tzIana))
         {
-            var tz = TimeZoneInfo.FindSystemTimeZoneById("Argentina Standard Time");
-            _lastKnownArgTime = TimeZoneInfo.ConvertTimeFromUtc(timeUtc, tz);
+            _lastKnownArgTime = TimeZoneInfo.ConvertTimeFromUtc(timeUtc, tzIana);
         }
-        catch
+        else if (TimeZoneInfo.TryFindSystemTimeZoneById("Argentina Standard Time", out var tzWin))
         {
-            // Si el SO no tiene "Argentina Standard Time", UTC-3 directo
-            _lastKnownArgTime = timeUtc.AddHours(-3);
+            _lastKnownArgTime = TimeZoneInfo.ConvertTimeFromUtc(timeUtc, tzWin);
+        }
+        else
+        {
+            _lastKnownArgTime = DateTime.SpecifyKind(timeUtc.AddHours(-3), DateTimeKind.Unspecified);
         }
 
         _lastApiCheck = DateTime.UtcNow;

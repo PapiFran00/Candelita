@@ -169,11 +169,11 @@ public class CalendarioController : Controller
             }
         }
 
-        // Si se abre por primera vez, persistir
+        // Si se abre por primera vez, persistir (UTC para compatibilidad estricta con PostgreSQL/Supabase)
         if (!estado.Abierto)
         {
             estado.Abierto = true;
-            estado.FechaApertura = fechaArg;
+            estado.FechaApertura = DateTime.UtcNow;
             await _context.SaveChangesAsync();
         }
 
@@ -197,7 +197,9 @@ public class CalendarioController : Controller
             CodigoVale = contenido.CodigoVale,
             IconoVale = contenido.IconoVale,
             ValeCanjeado = estado.ValeCanjeado,
-            FechaCanje = estado.FechaCanje,
+            FechaCanje = estado.FechaCanje.HasValue
+                ? DateTime.SpecifyKind(estado.FechaCanje.Value, DateTimeKind.Utc).AddHours(-3)
+                : null,
             EsEspecial = contenido.EsEspecial,
             EtiquetaEspecial = contenido.EtiquetaEspecial,
             FraseChistosa = contenido.FraseChistosa,
@@ -225,18 +227,21 @@ public class CalendarioController : Controller
 
         if (estado.ValeCanjeado)
         {
+            var fechaCanjeArg = estado.FechaCanje.HasValue
+                ? DateTime.SpecifyKind(estado.FechaCanje.Value, DateTimeKind.Utc).AddHours(-3)
+                : (DateTime?)null;
             return Ok(new
             {
                 success = true,
                 yaCanjeado = true,
                 message = "Este vale ya fue canjeado con anterioridad.",
-                fechaCanje = estado.FechaCanje?.ToString("dd/MM/yyyy HH:mm")
+                fechaCanje = fechaCanjeArg?.ToString("dd/MM/yyyy HH:mm")
             });
         }
 
         var fechaArg = await _timeService.ObtenerHoraArgentinaAsync();
         estado.ValeCanjeado = true;
-        estado.FechaCanje = fechaArg;
+        estado.FechaCanje = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
         return Ok(new

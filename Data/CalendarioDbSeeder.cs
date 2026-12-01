@@ -380,11 +380,13 @@ public static class CalendarioDbSeeder
             }
         };
 
-        // Actualizamos o insertamos cada día
+        // Actualizamos o insertamos cada día (en 2 consultas en lugar de 62)
+        var contenidosExistentes = await context.DiasContenido.ToDictionaryAsync(d => d.NumeroDia);
+        var estadosExistentes = await context.DiasEstado.Select(e => e.NumeroDia).ToHashSetAsync();
+
         foreach (var dia in dias)
         {
-            var existente = await context.DiasContenido.FirstOrDefaultAsync(d => d.NumeroDia == dia.NumeroDia);
-            if (existente != null)
+            if (contenidosExistentes.TryGetValue(dia.NumeroDia, out var existente))
             {
                 existente.Titulo = dia.Titulo;
                 existente.Subtitulo = dia.Subtitulo;
@@ -408,8 +410,7 @@ public static class CalendarioDbSeeder
                 await context.DiasContenido.AddAsync(dia);
             }
 
-            var estadoExistente = await context.DiasEstado.FirstOrDefaultAsync(e => e.NumeroDia == dia.NumeroDia);
-            if (estadoExistente == null)
+            if (!estadosExistentes.Contains(dia.NumeroDia))
             {
                 await context.DiasEstado.AddAsync(new DiaEstado
                 {
