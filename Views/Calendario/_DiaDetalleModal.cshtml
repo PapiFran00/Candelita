@@ -67,7 +67,9 @@
     <!-- Contador especial para el Día 22 -->
     @if (Model.NumeroDia == 22)
     {
-        <div class="counter-card my-3" id="modalDay22Counter" data-start="2024-09-08T00:00:00">
+        <div class="counter-card my-3" id="modalDay22Counter"
+             data-start="2024-09-08T00:00:00"
+             data-server-now="@Model.FechaActualArgentina.ToString("yyyy-MM-ddTHH:mm:ss")">
             <div class="counter-header">
                 <i class="bi bi-heart-fill"></i> Tiempo compartido desde que me viste por primera vez:
             </div>
@@ -158,9 +160,22 @@
                 </button>
             }
 
-            <button type="button" class="btn-whatsapp-download" id="btnDescargarTicket">
+            <a href="/Calendario/DescargarVale?dia=@Model.NumeroDia"
+               download="Vale-Candela-Dia@(Model.NumeroDia.ToString("D2")).png"
+               class="btn-whatsapp-download"
+               id="btnDescargarTicket">
+                <i class="bi bi-download"></i>
+                <span>Descargar comprobante (Imagen PNG)</span>
+            </a>
+
+            <button type="button"
+                    class="btn-whatsapp-share"
+                    id="btnCompartirVale"
+                    data-dia="@Model.NumeroDia"
+                    data-titulo="@Model.TituloVale"
+                    data-codigo="@Model.CodigoVale">
                 <i class="bi bi-whatsapp"></i>
-                <span>Descargar comprobante para WhatsApp</span>
+                <span>Mandar a Fran por WhatsApp</span>
             </button>
         </div>
     }

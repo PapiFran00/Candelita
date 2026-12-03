@@ -12,17 +12,20 @@ public class CalendarioController : Controller
 {
     private readonly CalendarioDbContext _context;
     private readonly IDateTimeProvider _timeService;
+    private readonly VoucherImageService _voucherImageService;
     private readonly CalendarioSettings _settings;
     private readonly ILogger<CalendarioController> _logger;
 
     public CalendarioController(
         CalendarioDbContext context,
         IDateTimeProvider timeService,
+        VoucherImageService voucherImageService,
         IOptions<CalendarioSettings> settings,
         ILogger<CalendarioController> logger)
     {
         _context = context;
         _timeService = timeService;
+        _voucherImageService = voucherImageService;
         _settings = settings.Value;
         _logger = logger;
     }
@@ -30,6 +33,7 @@ public class CalendarioController : Controller
     [HttpGet]
     public async Task<IActionResult> Index()
     {
+        Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
         var fechaArg = await _timeService.ObtenerHoraArgentinaAsync();
         var esDiciembre = fechaArg.Month == 12;
         var diaHoy = esDiciembre ? fechaArg.Day : (_timeService.ObtenerDiaSimulado() > 0 ? _timeService.ObtenerDiaSimulado() : 0);
@@ -95,25 +99,26 @@ public class CalendarioController : Controller
                 fotoPreview = primera;
             }
 
-            // Anti-Spoiler Estricto: Si todavía no está abierto, NO mostramos ninguna frase en la tarjeta (antes no)
-            var tituloMostrar = estaAbierto ? c.Titulo : string.Empty;
-            var etiquetaMostrar = estaAbierto ? c.EtiquetaEspecial : (c.EsEspecial ? "Sorpresa Especial ✨" : null);
+            // Anti-Spoiler Estricto: Un día futuro JAMÁS puede mostrarse abierto aunque hubiese un registro residual
+            var mostrarAbierto = estaAbierto && estadoVisual != EstadoDiaVisual.BloqueadoFuturo;
+            var tituloMostrar = mostrarAbierto ? c.Titulo : string.Empty;
+            var etiquetaMostrar = mostrarAbierto ? c.EtiquetaEspecial : (c.EsEspecial ? "Sorpresa Especial ✨" : null);
 
             cards.Add(new DiaCardViewModel
             {
                 NumeroDia = c.NumeroDia,
                 Titulo = tituloMostrar,
-                Subtitulo = estaAbierto ? c.Subtitulo : string.Empty,
+                Subtitulo = mostrarAbierto ? c.Subtitulo : string.Empty,
                 Tipo = c.Tipo,
                 EsEspecial = c.EsEspecial,
                 EtiquetaEspecial = etiquetaMostrar,
-                Abierto = estaAbierto,
+                Abierto = mostrarAbierto,
                 Estado = estadoVisual,
-                EsVale = estaAbierto && c.EsVale, // No spoilear si es vale hasta abrirlo
-                ValeCanjeado = valeCanjeado,
-                FotoPreview = estaAbierto ? fotoPreview : null, // No mostrar foto hasta abrirlo
-                MensajeEstado = estaAbierto ? "Abierto" : "Tocar para abrir",
-                FraseIntriga = c.FraseIntriga ?? "Sorpresa..."
+                EsVale = mostrarAbierto && c.EsVale, // No spoilear si es vale hasta abrirlo
+                ValeCanjeado = mostrarAbierto && valeCanjeado,
+                FotoPreview = mostrarAbierto ? fotoPreview : null, // No mostrar foto hasta abrirlo
+                MensajeEstado = mensajeEstado,
+                FraseIntriga = mostrarAbierto ? (c.FraseIntriga ?? "Sorpresa...") : string.Empty
             });
         }
 
@@ -123,11 +128,12 @@ public class CalendarioController : Controller
             DiaActualArgentina = diaHoy,
             MesActualArgentina = fechaArg.Month,
             AnioActualArgentina = fechaArg.Year,
+            FechaActualArgentina = fechaArg,
             ModoPruebaActivo = desbloquearTodo,
             FechaConocieron = _settings.FechaConocieron,
             FechaAniversario = _settings.FechaInicioRelacion,
-            TotalDiasAbiertos = estados.Values.Count(v => v.Abierto),
-            TotalValesCanjeados = estados.Values.Count(v => v.ValeCanjeado)
+            TotalDiasAbiertos = cards.Count(c => c.Abierto),
+            TotalValesCanjeados = cards.Count(c => c.ValeCanjeado)
         };
 
         return View(vm);
@@ -136,6 +142,7 @@ public class CalendarioController : Controller
     [HttpGet]
     public async Task<IActionResult> Detalle(int dia)
     {
+        Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
         if (dia < 1 || dia > 31)
             return BadRequest(new { error = "Día inválido" });
 
@@ -203,7 +210,8 @@ public class CalendarioController : Controller
             EsEspecial = contenido.EsEspecial,
             EtiquetaEspecial = contenido.EtiquetaEspecial,
             FraseChistosa = contenido.FraseChistosa,
-            Abierto = estado.Abierto
+            Abierto = estado.Abierto,
+            FechaActualArgentina = fechaArg
         };
 
         if (Request.Headers.XRequestedWith == "XMLHttpRequest")
@@ -214,16 +222,71 @@ public class CalendarioController : Controller
         return Json(detalle);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> DescargarVale(int dia, bool inline = false)
+    {
+        if (dia < 1 || dia > 31)
+            return BadRequest("Día inválido");
+
+        var contenido = await _context.DiasContenido
+            .FirstOrDefaultAsync(d => d.NumeroDia == dia);
+
+        if (contenido == null || !contenido.EsVale)
+            return NotFound("Este día no tiene un vale descargable.");
+
+        var fechaArg = await _timeService.ObtenerHoraArgentinaAsync();
+        var diaHoy = (fechaArg.Month == 12) ? fechaArg.Day : (_timeService.ObtenerDiaSimulado() > 0 ? _timeService.ObtenerDiaSimulado() : 0);
+        var desbloquearTodo = _timeService.DesbloquearTodosLosDias();
+
+        var estado = await _context.DiasEstado.FirstOrDefaultAsync(e => e.NumeroDia == dia);
+
+        if (!desbloquearTodo)
+        {
+            if (dia > diaHoy)
+                return StatusCode(403, "¡Epa, no seas tramposa amor! Todavía falta para este vale.");
+            if (dia < diaHoy && !(estado?.Abierto ?? false))
+                return StatusCode(403, "Este día ya pasó y no se abrió a tiempo.");
+        }
+
+        var pngBytes = _voucherImageService.GenerarTicketPng(contenido, estado);
+        Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+
+        if (inline)
+        {
+            return File(pngBytes, "image/png");
+        }
+
+        return File(pngBytes, "image/png", $"Vale-Candela-Dia{dia:D2}.png");
+    }
+
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> CanjearVale([FromBody] CanjearValeRequest request)
     {
         if (request == null || request.Dia < 1 || request.Dia > 31)
             return BadRequest(new { success = false, message = "Datos inválidos" });
 
+        var contenido = await _context.DiasContenido.FirstOrDefaultAsync(d => d.NumeroDia == request.Dia);
+        if (contenido == null || !contenido.EsVale)
+            return NotFound(new { success = false, message = "Vale no encontrado" });
+
+        var fechaArg = await _timeService.ObtenerHoraArgentinaAsync();
+        var diaHoy = (fechaArg.Month == 12) ? fechaArg.Day : (_timeService.ObtenerDiaSimulado() > 0 ? _timeService.ObtenerDiaSimulado() : 0);
+        var desbloquearTodo = _timeService.DesbloquearTodosLosDias();
+
         var estado = await _context.DiasEstado.FirstOrDefaultAsync(e => e.NumeroDia == request.Dia);
         if (estado == null)
-            return NotFound(new { success = false, message = "Día no encontrado" });
+        {
+            estado = new DiaEstado { NumeroDia = request.Dia, Abierto = true, FechaApertura = DateTime.UtcNow };
+            await _context.DiasEstado.AddAsync(estado);
+        }
+
+        if (!desbloquearTodo)
+        {
+            if (request.Dia > diaHoy)
+                return StatusCode(403, new { success = false, message = "¡Epa, no seas tramposa amor! 🙈 Todavía falta para este vale." });
+            if (request.Dia < diaHoy && !estado.Abierto)
+                return StatusCode(403, new { success = false, message = "Este momento ya pasó y no fue abierto en su fecha 🥺" });
+        }
 
         if (estado.ValeCanjeado)
         {
@@ -239,7 +302,8 @@ public class CalendarioController : Controller
             });
         }
 
-        var fechaArg = await _timeService.ObtenerHoraArgentinaAsync();
+        estado.Abierto = true;
+        estado.FechaApertura ??= DateTime.UtcNow;
         estado.ValeCanjeado = true;
         estado.FechaCanje = DateTime.UtcNow;
         await _context.SaveChangesAsync();

@@ -48,7 +48,11 @@ else
 
 // Configuración de CalendarioSettings y Servicios
 builder.Services.Configure<CalendarioSettings>(builder.Configuration.GetSection("CalendarioSettings"));
-builder.Services.AddHttpClient<IDateTimeProvider, TimeService>();
+builder.Services.AddHttpClient<IDateTimeProvider, TimeService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(3);
+});
+builder.Services.AddSingleton<VoucherImageService>();
 
 // Soporte para proxy reverso de Render (terminación SSL en el borde)
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -69,6 +73,29 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<CalendarioDbContext>();
     await CalendarioDbSeeder.SeedAsync(context);
+
+    // Blindaje: si algún día futuro quedó abierto accidentalmente (ej. prueba local), re-bloquearlo automáticamente
+    var timeService = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
+    if (!timeService.DesbloquearTodosLosDias())
+    {
+        var fechaArg = await timeService.ObtenerHoraArgentinaAsync();
+        var diaHoy = (fechaArg.Month == 12) ? fechaArg.Day : (timeService.ObtenerDiaSimulado() > 0 ? timeService.ObtenerDiaSimulado() : 0);
+        var futurosAbiertos = await context.DiasEstado
+            .Where(e => e.NumeroDia > diaHoy && (e.Abierto || e.ValeCanjeado))
+            .ToListAsync();
+
+        if (futurosAbiertos.Count > 0)
+        {
+            foreach (var futuro in futurosAbiertos)
+            {
+                futuro.Abierto = false;
+                futuro.FechaApertura = null;
+                futuro.ValeCanjeado = false;
+                futuro.FechaCanje = null;
+            }
+            await context.SaveChangesAsync();
+        }
+    }
 }
 
 if (!app.Environment.IsDevelopment())

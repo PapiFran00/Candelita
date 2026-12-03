@@ -848,11 +848,37 @@ body {
     justify-content: center;
     gap: 0.5rem;
     width: 100%;
+    text-decoration: none;
+    transition: background 0.2s ease;
+    margin-bottom: 0.55rem;
+}
+
+.btn-whatsapp-download:hover,
+.btn-whatsapp-download:active {
+    background: rgba(37, 211, 102, 0.25);
+    color: #25d366;
+}
+
+.btn-whatsapp-share {
+    background: rgba(212, 175, 55, 0.14);
+    color: var(--gold-soft);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    padding: 0.65rem 1.2rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
     transition: background 0.2s ease;
 }
 
-.btn-whatsapp-download:active {
-    background: rgba(37, 211, 102, 0.25);
+.btn-whatsapp-share:active {
+    background: rgba(212, 175, 55, 0.28);
 }
 
 /* Toast de confirmación */

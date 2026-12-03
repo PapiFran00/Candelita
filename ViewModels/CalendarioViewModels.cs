@@ -33,6 +33,7 @@ public class CalendarioIndexViewModel
     public int DiaActualArgentina { get; set; }
     public int MesActualArgentina { get; set; }
     public int AnioActualArgentina { get; set; }
+    public DateTime FechaActualArgentina { get; set; }
     public bool ModoPruebaActivo { get; set; }
     public DateTime FechaConocieron { get; set; }
     public DateTime FechaAniversario { get; set; }
@@ -61,4 +62,5 @@ public class DiaDetalleViewModel
     public string? EtiquetaEspecial { get; set; }
     public string? FraseChistosa { get; set; }
     public bool Abierto { get; set; }
+    public DateTime FechaActualArgentina { get; set; }
 }

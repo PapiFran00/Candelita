@@ -72,17 +72,28 @@ function initManualInstrucciones() {
     });
 }
 
-// 1. Contador de Relación en Vivo (Días, Horas, Minutos, Segundos)
+// Parseo neutro sin dependencia de la zona horaria del dispositivo
+function parseArgIsoAsMs(isoStr) {
+    if (!isoStr) return NaN;
+    const m = isoStr.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+    if (!m) return Date.parse(isoStr);
+    return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+}
+
+// 1. Contador de Relación en Vivo (Días, Horas, Minutos, Segundos — anclado al servidor)
 function initLiveCounter() {
     const counterEl = document.getElementById('liveRelacionCounter');
     if (!counterEl) return;
 
-    const startDateStr = counterEl.getAttribute('data-start') || '2024-12-06T00:00:00';
-    const startDate = new Date(startDateStr);
+    const startMs = parseArgIsoAsMs(counterEl.getAttribute('data-start') || '2025-12-06T00:00:00');
+    const serverNowMs = parseArgIsoAsMs(counterEl.getAttribute('data-server-now'));
+    const perfAnchor = performance.now();
 
     function update() {
-        const now = new Date();
-        const diff = Math.max(0, now - startDate);
+        const currentMs = !isNaN(serverNowMs)
+            ? serverNowMs + (performance.now() - perfAnchor)
+            : Date.now();
+        const diff = Math.max(0, currentMs - startMs);
 
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
         const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
@@ -270,18 +281,22 @@ function conectarAccionesModal(diaNum) {
                     body: JSON.stringify({ dia: diaNum })
                 });
 
-                const data = await res.json();
-                if (data.success) {
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
                     btnCanjear.classList.add('redeemed');
                     btnCanjear.innerHTML = '<i class="bi bi-check2-circle me-1"></i> ¡Vale Canjeado! (Fran ya avisado)';
                     showToast(data.message);
+                    const linkDescarga = document.getElementById('btnDescargarTicket');
+                    if (linkDescarga) {
+                        linkDescarga.href = `/Calendario/DescargarVale?dia=${diaNum}&t=${Date.now()}`;
+                    }
                     if (typeof confetti === 'function') {
                         confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
                     }
                 } else {
                     btnCanjear.disabled = false;
                     btnCanjear.innerHTML = '<i class="bi bi-gift-fill me-1"></i> Intentar de nuevo';
-                    showToast(data.message || 'Error al canjear.');
+                    showToast(data.message || 'No se pudo canjear en este momento.');
                 }
             } catch (e) {
                 btnCanjear.disabled = false;
@@ -291,54 +306,73 @@ function conectarAccionesModal(diaNum) {
         });
     }
 
-    // 2. Descargar ticket de vale para mandar por WhatsApp
+    // 2. Feedback visual al tocar Descargar comprobante (descarga directa HTTP sin bloqueos móviles)
     const btnDescargar = document.getElementById('btnDescargarTicket');
     if (btnDescargar) {
-        btnDescargar.addEventListener('click', async () => {
-            const ticketElement = document.getElementById('voucherTicketElement');
-            if (!ticketElement || typeof html2canvas === 'undefined') {
-                showToast('Generando comprobante...');
-                return;
-            }
+        btnDescargar.addEventListener('click', () => {
+            showToast('Descargando tu vale... 🎟️✨');
+        });
+    }
 
-            btnDescargar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Generando...';
+    // 3. Compartir directo por WhatsApp (imagen PNG nativa en celular o mensaje listo)
+    const btnCompartir = document.getElementById('btnCompartirVale');
+    if (btnCompartir) {
+        btnCompartir.addEventListener('click', async () => {
+            const titulo = btnCompartir.getAttribute('data-titulo') || 'Vale Especial';
+            const codigo = btnCompartir.getAttribute('data-codigo') || '';
+            const textoWa = `¡Amor! Acabo de abrir mi vale del Día ${String(diaNum).padStart(2, '0')}: "${titulo}" (Código: ${codigo}) 🎟️❤️`;
+
+            const originalHtml = btnCompartir.innerHTML;
+            btnCompartir.disabled = true;
+            btnCompartir.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Preparando...';
+
             try {
-                const canvas = await html2canvas(ticketElement, {
-                    scale: 2,
-                    backgroundColor: '#1b0e13',
-                    useCORS: true
-                });
-
-                const link = document.createElement('a');
-                link.download = `Vale-Candela-Dia${diaNum}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-
-                btnDescargar.innerHTML = '<i class="bi bi-whatsapp me-1"></i> ¡Descargado! Mandáselo a Fran';
-                showToast('¡Vale descargado! Mandáselo a Fran por WhatsApp 📱');
+                const res = await fetch(`/Calendario/DescargarVale?dia=${diaNum}&inline=1&t=${Date.now()}`);
+                if (res.ok && navigator.canShare && navigator.share) {
+                    const blob = await res.blob();
+                    const file = new File([blob], `Vale-Candela-Dia${String(diaNum).padStart(2, '0')}.png`, { type: 'image/png' });
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            title: titulo,
+                            text: textoWa,
+                            files: [file]
+                        });
+                        showToast('¡Vale listo para enviar por WhatsApp! 📱❤️');
+                        return;
+                    }
+                }
+                // Fallback directo a WhatsApp con el mensaje del vale
+                window.open(`https://wa.me/?text=${encodeURIComponent(textoWa)}`, '_blank', 'noopener,noreferrer');
             } catch (err) {
-                console.error(err);
-                btnDescargar.innerHTML = '<i class="bi bi-download me-1"></i> Descargar para WhatsApp';
-                showToast('No se pudo generar la imagen. Podés hacer captura de pantalla.');
+                if (err?.name !== 'AbortError') {
+                    window.open(`https://wa.me/?text=${encodeURIComponent(textoWa)}`, '_blank', 'noopener,noreferrer');
+                }
+            } finally {
+                btnCompartir.disabled = false;
+                btnCompartir.innerHTML = originalHtml;
             }
         });
     }
 
-    // 3. Contador especial para el Día 22
+    // 4. Contador especial para el Día 22
     if (diaNum === 22) {
         initModalDay22Counter();
     }
 }
 
-// Contador en vivo dentro del Modal para el Día 22
+// Contador en vivo dentro del Modal para el Día 22 (anclado al servidor)
 function initModalDay22Counter() {
     const counterEl = document.getElementById('modalDay22Counter');
     if (!counterEl) return;
-    const start = new Date(counterEl.getAttribute('data-start') || '2024-09-08T00:00:00');
+    const startMs = parseArgIsoAsMs(counterEl.getAttribute('data-start') || '2024-09-08T00:00:00');
+    const serverNowMs = parseArgIsoAsMs(counterEl.getAttribute('data-server-now'));
+    const perfAnchor = performance.now();
 
     function update() {
-        const now = new Date();
-        const diff = Math.max(0, now - start);
+        const currentMs = !isNaN(serverNowMs)
+            ? serverNowMs + (performance.now() - perfAnchor)
+            : Date.now();
+        const diff = Math.max(0, currentMs - startMs);
 
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
         const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
